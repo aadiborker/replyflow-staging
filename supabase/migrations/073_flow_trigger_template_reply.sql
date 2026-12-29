@@ -1,0 +1,13 @@
+-- Allow flows to start when a customer replies after a specific
+-- outbound WhatsApp template (e.g. intro_message_no_call_planned3).
+ALTER TABLE flows
+  DROP CONSTRAINT IF EXISTS flows_trigger_type_check;
+
+ALTER TABLE flows
+  ADD CONSTRAINT flows_trigger_type_check
+  CHECK (trigger_type IN (
+    'keyword',
+    'first_inbound_message',
+    'manual',
+    'template_reply'
+  ));
