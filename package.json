@@ -48,7 +48,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@splinetool/react-spline": "^4.1.0",
     "@splinetool/viewer": "^2.0.55",
-    "@supabase/ssr": "^0.12.0",
+    "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.107.0",
     "@xyflow/react": "^12.11.2",
     "class-variance-authority": "^0.7.1",
