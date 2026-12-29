@@ -47,7 +47,7 @@
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@splinetool/react-spline": "^4.1.0",
-    "@splinetool/viewer": "^2.0.55",
+    "@splinetool/viewer": "^2.0.259",
     "@supabase/ssr": "^0.12.0",
     "@supabase/supabase-js": "^2.107.0",
     "@xyflow/react": "^12.11.2",
