@@ -144,6 +144,7 @@ export function TemplatePicker({
 
   useEffect(() => {
     if (!contact?.id) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Drop values from the previous contact.
       setContactCustomValues(new Map());
       return;
     }

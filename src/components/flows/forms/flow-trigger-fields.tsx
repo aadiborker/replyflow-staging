@@ -140,7 +140,7 @@ export function FlowTriggerFields({
               className="bg-muted"
             />
             <p className="text-muted-foreground mt-1 text-[11px] leading-snug">
-              {t("templateNameHint")}
+              {t.raw("templateNameHint")}
             </p>
           </div>
         )}

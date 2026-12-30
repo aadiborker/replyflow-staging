@@ -34,6 +34,7 @@ function makeDb(script: Script): SupabaseClient {
   let mode: 'select' | 'insert' | 'update' = 'select';
   let likeCalls = 0;
   let convLookupCalls = 0;
+  let contactSuffixLookup = false;
 
   const builder: Record<string, unknown> = {
     select: () => builder,
@@ -56,14 +57,19 @@ function makeDb(script: Script): SupabaseClient {
         convLookupCalls++;
         return Promise.resolve({ data: row ? [row] : [], error: null });
       }
+      if (table === 'contacts' && mode === 'select') {
+        if (!contactSuffixLookup) return builder;
+        const data = script.contactCandidatesByCall
+          ? (script.contactCandidatesByCall[likeCalls] ?? [])
+          : (script.contactCandidates ?? []);
+        likeCalls++;
+        return Promise.resolve({ data, error: null });
+      }
       return Promise.resolve({ data: [], error: null });
     },
     like: () => {
-      const data = script.contactCandidatesByCall
-        ? (script.contactCandidatesByCall[likeCalls] ?? [])
-        : (script.contactCandidates ?? []);
-      likeCalls++;
-      return Promise.resolve({ data, error: null });
+      contactSuffixLookup = true;
+      return builder;
     },
     maybeSingle: () => {
       if (table === 'whatsapp_config')
@@ -104,6 +110,7 @@ function makeDb(script: Script): SupabaseClient {
     from: (t: string) => {
       table = t;
       mode = 'select';
+      contactSuffixLookup = false;
       return builder;
     },
   } as unknown as SupabaseClient;

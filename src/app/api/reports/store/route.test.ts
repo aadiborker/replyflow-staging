@@ -3,7 +3,10 @@ import { GET } from './route';
 import { requireRole } from '@/lib/auth/account';
 
 const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
-vi.mock('@/lib/flows/admin-client', () => ({ supabaseAdmin: () => ({ rpc }) }));
+vi.mock('@/lib/flows/admin-client', () => ({ supabaseAdmin: () => ({
+  rpc,
+  from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: 'connection' }, error: null }) }) }) }),
+}) }));
 vi.mock('@/lib/auth/account', () => ({
   requireRole: vi.fn(async () => ({
     accountId: 'workspace',

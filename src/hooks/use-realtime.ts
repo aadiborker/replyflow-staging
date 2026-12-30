@@ -41,6 +41,7 @@ function useDocumentVisible(pauseWhenHidden: boolean): boolean {
 
   useEffect(() => {
     if (!pauseWhenHidden) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Restore visibility when tab pausing is disabled.
       setVisible(true);
       return;
     }
@@ -84,6 +85,7 @@ export function useRealtime({
 
   useEffect(() => {
     if (!live || !accountId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Reflect a disconnected channel immediately.
       setIsConnected(false);
       return;
     }

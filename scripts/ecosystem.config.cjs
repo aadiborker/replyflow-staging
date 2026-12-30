@@ -1,3 +1,4 @@
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- PM2 loads this CommonJS config.
 const path = require('path');
 
 const appDir = process.env.APP_DIR || path.join(process.env.HOME || '/home/ubuntu', 'wacrm');

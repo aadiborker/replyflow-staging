@@ -118,6 +118,7 @@ export default function ClassicDashboard() {
   }, [accountId])
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- This callback starts independent dashboard loads.
     loadAll()
   }, [loadAll])
 

@@ -922,7 +922,7 @@ export function IntegrationsSettings() {
                       onChange={(e) => setAbandonedTemplateName(e.target.value)}
                     />
                     <p className="text-muted-foreground text-xs">
-                      {t('shopifyAbandonedTemplateHint')}
+                      {t.raw('shopifyAbandonedTemplateHint')}
                     </p>
                   </div>
                   <div className="space-y-2">
@@ -1009,7 +1009,7 @@ export function IntegrationsSettings() {
                       }
                     />
                     <p className="text-muted-foreground text-xs">
-                      {t('shopifyLifecycleTemplatesHint')}
+                      {t.raw('shopifyLifecycleTemplatesHint')}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -1084,7 +1084,7 @@ export function IntegrationsSettings() {
                     onChange={(e) => setTemplateName(e.target.value)}
                   />
                   <p className="text-muted-foreground text-xs">
-                    {t('shopifyTemplateHint')}
+                    {t.raw('shopifyTemplateHint')}
                   </p>
                 </div>
                 <div className="space-y-2">
@@ -1109,7 +1109,7 @@ export function IntegrationsSettings() {
                     onChange={(e) => setAbandonedTemplateName(e.target.value)}
                   />
                   <p className="text-muted-foreground text-xs">
-                    {t('shopifyAbandonedTemplateHint')}
+                    {t.raw('shopifyAbandonedTemplateHint')}
                   </p>
                 </div>
                 <div className="space-y-2">
@@ -1345,7 +1345,7 @@ export function IntegrationsSettings() {
                         }
                       />
                       <p className="text-xs text-muted-foreground">
-                        {t('wooAbandonedTemplateHint')}
+                        {t.raw('wooAbandonedTemplateHint')}
                       </p>
                     </div>
                     <div className="space-y-2">

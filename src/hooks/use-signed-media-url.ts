@@ -13,6 +13,7 @@ export function useSignedMediaUrl(url: string | undefined): string | undefined {
 
   useEffect(() => {
     if (!url) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Clear the previous URL when the source disappears.
       setSigned(undefined);
       return;
     }

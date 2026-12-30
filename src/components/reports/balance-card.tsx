@@ -80,6 +80,7 @@ export function BalanceCard() {
   }, [t]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Refresh this card when its loader changes.
     void load();
   }, [load]);
 

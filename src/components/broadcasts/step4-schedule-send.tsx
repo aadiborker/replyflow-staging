@@ -110,6 +110,7 @@ export function Step4ScheduleSend({
 
   const scheduleInvalid =
     sendMode === 'schedule' &&
+    // eslint-disable-next-line react-hooks/purity -- Rechecked when the schedule form rerenders.
     (!scheduledLocal || new Date(scheduledLocal).getTime() <= Date.now() + 60_000);
   const sendWindowInvalid =
     sendWindow.enabled &&

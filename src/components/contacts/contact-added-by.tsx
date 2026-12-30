@@ -58,6 +58,7 @@ export function ContactAddedBy({
 
   useEffect(() => {
     if (actorNameProp !== undefined) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Keep fetched and supplied labels in sync.
       setActorName(actorNameProp);
       setLoaded(true);
       return;

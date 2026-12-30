@@ -318,6 +318,7 @@ export function ConversationList({
   useEffect(() => {
     if (!accountId) return;
     let cancelled = false;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Reset paging when the conversation query changes.
     setLoading(true);
     setHasMore(true);
     setNextOffset(0);
