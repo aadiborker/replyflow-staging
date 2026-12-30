@@ -70,13 +70,10 @@ function SignupPageInner() {
 
     setLoading(true);
 
-    // If we have an invite token, point Supabase's verification
-    // email back at the join page so the user can accept after
-    // verifying. Without a token, Supabase uses its default
-    // redirect (the app root).
+    // Send verification back to this deployment, including invite signups.
     const emailRedirectTo = inviteToken
       ? `${window.location.origin}/join/${encodeURIComponent(inviteToken)}`
-      : undefined;
+      : window.location.origin;
 
     const { error } = await supabase.auth.signUp({
       email,
@@ -90,7 +87,7 @@ function SignupPageInner() {
             ? { company_name: companyName.trim() }
             : {}),
         },
-        ...(emailRedirectTo ? { emailRedirectTo } : {}),
+        emailRedirectTo,
       },
     });
 
