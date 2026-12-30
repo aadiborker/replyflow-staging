@@ -2,8 +2,6 @@ import { NextResponse } from 'next/server'
 import { billingAdmin } from '@/lib/billing/server'
 import { testKeys, validSignature } from '@/lib/billing/razorpay'
 
-const handled = new Set(['subscription.charged', 'subscription.pending', 'subscription.halted', 'subscription.cancelled', 'subscription.completed'])
-
 export async function POST(request: Request) {
   let secret: string
   try {
@@ -19,29 +17,22 @@ export async function POST(request: Request) {
   }
   const eventId = request.headers.get('x-razorpay-event-id')
   if (!eventId || eventId.length > 200) return NextResponse.json({ error: 'Missing event ID' }, { status: 400 })
-  let event: { event?: string; payload?: { subscription?: { entity?: { id?: string; plan_id?: string; quantity?: number; current_end?: number } }; payment?: { entity?: { status?: string } } } }
+  let event: { event?: string; payload?: { payment?: { entity?: { id?: string; order_id?: string; status?: string; amount?: number; currency?: string } } } }
   try { event = JSON.parse(raw) } catch { return NextResponse.json({ error: 'Invalid event body' }, { status: 400 }) }
-  if (!event.event || !handled.has(event.event)) return NextResponse.json({ ignored: true })
-  const sub = event.payload?.subscription?.entity
-  if (!sub?.id?.startsWith('sub_') || !sub.plan_id) return NextResponse.json({ error: 'Missing subscription' }, { status: 400 })
+  if (event.event !== 'payment.captured') return NextResponse.json({ ignored: true })
+  const payment = event.payload?.payment?.entity
+  if (!payment?.id?.startsWith('pay_') || !payment.order_id?.startsWith('order_') || payment.status !== 'captured') {
+    return NextResponse.json({ error: 'Missing captured order payment' }, { status: 400 })
+  }
   const db = billingAdmin()
   const { data: intent, error: lookupError } = await db.from('billing_checkout_intents')
-    .select('razorpay_plan_id,quantity').eq('razorpay_subscription_id', sub.id).maybeSingle()
-  if (lookupError || !intent) return NextResponse.json({ error: 'Subscription mapping unavailable' }, { status: 503 })
-  if (intent.razorpay_plan_id !== sub.plan_id || intent.quantity !== sub.quantity) {
-    return NextResponse.json({ error: 'Subscription does not match Checkout' }, { status: 400 })
+    .select('amount_paise').eq('razorpay_order_id', payment.order_id).maybeSingle()
+  if (lookupError || !intent) return NextResponse.json({ error: 'Order mapping unavailable' }, { status: 503 })
+  if (intent.amount_paise !== payment.amount || payment.currency !== 'INR') {
+    return NextResponse.json({ error: 'Payment does not match order' }, { status: 400 })
   }
-  let paidUntil: string | null = null
-  if (event.event === 'subscription.charged') {
-    if (event.payload?.payment?.entity?.status !== 'captured' ||
-        !Number.isSafeInteger(sub.current_end) || sub.current_end! * 1000 <= Date.now()) {
-      return NextResponse.json({ error: 'Charge is not captured for a future period' }, { status: 422 })
-    }
-    paidUntil = new Date(sub.current_end! * 1000).toISOString()
-  }
-  const { error } = await db.rpc('apply_razorpay_billing_event', {
-    p_event_id: eventId, p_subscription_id: sub.id,
-    p_event_type: event.event, p_paid_until: paidUntil,
+  const { error } = await db.rpc('apply_razorpay_order_payment', {
+    p_order_id: payment.order_id, p_payment_id: payment.id, p_event_id: eventId,
   })
   if (error) {
     console.error('[billing/razorpay/webhook] apply failed:', error)

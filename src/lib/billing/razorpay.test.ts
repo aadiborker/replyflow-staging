@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { testKeys, validSignature, verifiedPlan } from './razorpay'
+import { price, testCheckoutConfigured, testKeys, validSignature } from './razorpay'
 
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals() })
 
@@ -15,11 +15,12 @@ describe('Razorpay Test Mode boundaries', () => {
     expect(validSignature('raw body', 'bad', 'webhook-secret')).toBe(false)
   })
 
-  it('refuses a plan ID with the wrong period or amount', async () => {
+  it('uses catalog prices without Razorpay plan IDs', () => {
     vi.stubEnv('RAZORPAY_KEY_ID', 'rzp_test_abc')
     vi.stubEnv('RAZORPAY_KEY_SECRET', 'secret')
-    vi.stubEnv('RAZORPAY_PLAN_BASIC', 'plan_basic')
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ period: 'monthly', interval: 1, item: { amount: 999, currency: 'INR' } }) }))
-    await expect(verifiedPlan({ type: 'plan', code: 'basic' })).rejects.toThrow('does not match')
+    vi.stubEnv('RAZORPAY_WEBHOOK_SECRET', 'webhook-secret')
+    expect(testCheckoutConfigured()).toBe(true)
+    expect(price({ type: 'plan', code: 'basic' })).toBe(150000)
+    expect(price({ type: 'addon', code: 'extra_agent' })).toBe(75000)
   })
 })
