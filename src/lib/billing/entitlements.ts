@@ -14,7 +14,7 @@ export interface AddonState {
 
 export function entitlementsAt(subscription: SubscriptionState | null, addons: AddonState[], now = new Date()) {
   const paid = !!subscription?.paid_until &&
-    (subscription.status === 'active' || subscription.status === 'cancelled') &&
+    (subscription.status === 'active' || subscription.status === 'past_due' || subscription.status === 'cancelled') &&
     new Date(subscription.paid_until).getTime() > now.getTime()
   if (!paid || !subscription) return { active: false, seats: 0, numbers: 0, tags: 0, visualFlows: 0, aiAgent: false }
 

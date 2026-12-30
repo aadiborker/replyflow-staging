@@ -22,4 +22,9 @@ describe('billing entitlements', () => {
     expect(entitlementsAt({ ...subscription, status: 'cancelled' }, addons, now).visualFlows).toBe(5)
   })
 
+  it('honors an already-paid period after a renewal failure', () => {
+    expect(entitlementsAt({ ...subscription, status: 'past_due' }, addons, now).active).toBe(true)
+    expect(entitlementsAt({ ...subscription, status: 'past_due', paid_until: '2027-01-14T00:00:00Z' }, addons, now).active).toBe(false)
+  })
+
 })
