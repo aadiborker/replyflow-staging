@@ -167,7 +167,7 @@ body{font-family:Inter,Arial,sans-serif;background:#fff;color:var(--ink)}.sectio
           if (copy === 1) group.setAttribute("aria-hidden", "true");
           for (const [file, name] of clientLogos) {
             const img = document.createElement("img");
-            img.src = `../public/client-logos/${file}`;
+            img.src = `/client-logos/${file}`;
             img.alt = row === 0 && copy === 0 ? name : "";
             img.loading = "lazy";
             group.appendChild(img);
