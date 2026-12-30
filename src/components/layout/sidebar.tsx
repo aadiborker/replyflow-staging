@@ -15,6 +15,7 @@ import {
   FileText,
   GitBranch,
   LayoutDashboard,
+  LockKeyhole,
   LogOut,
   MessageSquare,
   PanelLeftClose,
@@ -32,6 +33,8 @@ import {
   Zap,
 } from "lucide-react";
 import { canEditSettings, type AccountRole } from "@/lib/auth/roles";
+import { canUsePaidFeature, type PaidFeature } from "@/lib/billing/access";
+import type { AddonState, SubscriptionState } from "@/lib/billing/entitlements";
 import {
   hasAnyReportsModule,
   hasModule,
@@ -104,6 +107,7 @@ interface NavItem {
   module?: AccountModuleId;
   /** Reports needs usage and/or commerce. */
   anyReports?: boolean;
+  paidFeature?: PaidFeature;
 }
 
 const navItems: NavItem[] = [
@@ -136,6 +140,7 @@ const navItems: NavItem[] = [
     labelKey: "automations",
     icon: Zap,
     module: "automations",
+    paidFeature: "automations",
   },
   {
     href: "/flows",
@@ -143,11 +148,13 @@ const navItems: NavItem[] = [
     icon: Workflow,
     beta: true,
     module: "flows",
+    paidFeature: "visualFlows",
   },
-  { href: "/agents", labelKey: "aiAgents", icon: Bot, module: "ai_agents" },
+  { href: "/agents", labelKey: "aiAgents", icon: Bot, module: "ai_agents", paidFeature: "aiAgent" },
 ];
 
 const bottomNavItems = [
+  { href: "/billing", labelKey: "planAndBilling", icon: Wallet },
   { href: "/settings", labelKey: "settings", icon: Settings },
 ];
 
@@ -165,6 +172,19 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
   const t = useTranslations("Sidebar");
   const pathname = usePathname();
   const { profile, profileLoading, account, accountRole, signOut } = useAuth();
+  const [lockedFeatures, setLockedFeatures] = useState<PaidFeature[]>([]);
+  useEffect(() => {
+    if (profileLoading || !account) return;
+    let mounted = true;
+    void fetch('/api/billing/summary').then(async response => {
+      if (!response.ok) throw new Error('Could not load plan');
+      return response.json() as Promise<{ subscription: SubscriptionState | null; addons: AddonState[] }>;
+    }).then(({ subscription, addons }) => {
+      if (!mounted) return;
+      setLockedFeatures((['automations', 'visualFlows', 'aiAgent'] as PaidFeature[]).filter(feature => !canUsePaidFeature(feature, subscription, addons)));
+    }).catch(() => { if (mounted) setLockedFeatures(['automations', 'visualFlows', 'aiAgent']); });
+    return () => { mounted = false; };
+  }, [profileLoading, account]);
   const totalUnread = useTotalUnread();
   const unreadNotifications = useUnreadNotifications();
   // Only surface the account-name strip when it actually carries
@@ -386,6 +406,9 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                       >
                         {t("beta")}
                       </span>
+                    )}
+                    {item.paidFeature && lockedFeatures.includes(item.paidFeature) && (
+                      <LockKeyhole className={cn("h-3.5 w-3.5 text-muted-foreground", collapsed && "lg:hidden")} aria-label="Locked by plan" />
                     )}
                     {showUnreadDot && (
                       <span

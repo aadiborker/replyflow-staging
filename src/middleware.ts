@@ -1,5 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { canUsePaidFeature, featureForApiMutation } from '@/lib/billing/access'
+import type { Addon, Plan } from '@/lib/billing/catalog'
 
 /** Routes that never need a Supabase session (marketing / legal). */
 const PUBLIC_PATHS = new Set(['/', '/privacy'])
@@ -25,6 +27,8 @@ const PROTECTED_PATHS = [
   '/broadcasts',
   '/automations',
   '/settings',
+  '/billing',
+  '/super-admin',
   '/reports',
 ]
 
@@ -142,6 +146,22 @@ export async function middleware(request: NextRequest) {
     return withRefreshedCookies(
       NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     )
+  }
+
+  // Staging plan gate for customer-initiated advanced-feature mutations.
+  // shortcut: background jobs and direct database writes need their own gates before launch.
+  const feature = featureForApiMutation(request.nextUrl.pathname, request.method)
+  if (user && feature) {
+    const { data: profile, error: profileError } = await supabase.from('profiles').select('account_id').eq('user_id', user.id).maybeSingle()
+    if (profileError || !profile?.account_id) return withRefreshedCookies(NextResponse.json({ error: 'Could not verify account' }, { status: 403 }))
+    const [sub, addonRows] = await Promise.all([
+      supabase.from('account_subscriptions').select('plan,status,paid_until').eq('account_id', profile.account_id).maybeSingle(),
+      supabase.from('account_addons').select('addon,quantity,paid_until').eq('account_id', profile.account_id),
+    ])
+    if (sub.error || addonRows.error) return withRefreshedCookies(NextResponse.json({ error: 'Could not verify subscription' }, { status: 503 }))
+    const subscription = sub.data as { plan: Plan; status: 'active' | 'past_due' | 'cancelled' | 'expired'; paid_until: string | null } | null
+    const addons = (addonRows.data ?? []) as { addon: Addon; quantity: number; paid_until: string }[]
+    if (!canUsePaidFeature(feature, subscription, addons)) return withRefreshedCookies(NextResponse.json({ error: 'Feature locked by subscription', code: 'PLAN_LOCKED' }, { status: 403 }))
   }
 
   return supabaseResponse
