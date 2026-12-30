@@ -13,7 +13,3 @@ export const ADDONS = {
 } as const
 
 export type Addon = keyof typeof ADDONS
-
-export function yearlyPricePaise(plan: Plan): number {
-  return PLANS[plan].monthlyPaise * 12 * 95 / 100
-}
