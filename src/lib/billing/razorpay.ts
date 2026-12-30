@@ -29,7 +29,8 @@ export function upgradePrice(from: Plan, to: Plan, paidUntil: string, now = new 
   const previousMonth = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), 0))
   const start = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - 1, Math.min(end.getUTCDate(), previousMonth.getUTCDate()), end.getUTCHours(), end.getUTCMinutes(), end.getUTCSeconds(), end.getUTCMilliseconds()))
   const period = end.getTime() - start.getTime()
-  return Math.max(100, Math.ceil(difference * remaining / period))
+  const day = 86400_000
+  return Math.max(100, Math.ceil(difference * Math.ceil(remaining / day) / Math.ceil(period / day)))
 }
 
 export async function razorpayApi<T>(path: string, method: 'GET' | 'POST' = 'GET', body?: object): Promise<T> {

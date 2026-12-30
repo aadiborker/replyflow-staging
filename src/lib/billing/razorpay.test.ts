@@ -26,7 +26,7 @@ describe('Razorpay Test Mode boundaries', () => {
 
   it('prorates only the price difference and rejects an expired quote', () => {
     expect(upgradePrice('basic', 'pro', '2027-01-30T00:00:00Z', new Date('2026-12-30T00:00:00Z'))).toBe(200000)
-    expect(upgradePrice('basic', 'pro', '2027-01-30T00:00:00Z', new Date('2027-01-14T12:00:00Z'))).toBe(100000)
+    expect(upgradePrice('basic', 'pro', '2027-01-30T00:00:00Z', new Date('2027-01-14T12:00:00Z'))).toBe(103226)
     expect(() => upgradePrice('pro', 'basic', '2027-01-30T00:00:00Z', new Date('2026-12-30T00:00:00Z'))).toThrow()
     expect(() => upgradePrice('basic', 'pro', '2027-01-30T00:00:00Z', new Date('2027-01-30T00:00:00Z'))).toThrow()
   })

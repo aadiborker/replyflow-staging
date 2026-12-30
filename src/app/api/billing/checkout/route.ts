@@ -32,6 +32,9 @@ export async function POST(request: Request) {
     const upgrading = purchase.type === 'plan' && access.active && base?.plan !== purchase.code
     if (purchase.type === 'plan') {
       if (upgrading && price(purchase) <= PLANS[base!.plan as Plan].monthlyPaise) return NextResponse.json({ error: 'Choose a higher plan to upgrade' }, { status: 409 })
+      if (upgrading && (body?.quote?.fromPlan !== base!.plan || body?.quote?.paidUntil !== base!.paid_until || body?.quote?.amount !== upgradePrice(base!.plan, purchase.code, base!.paid_until!))) {
+        return NextResponse.json({ error: 'Upgrade price changed. Select the plan again to see the latest amount.' }, { status: 409 })
+      }
       if (access.active && !upgrading && new Date(base!.paid_until!).getTime() > renewalWindow) return NextResponse.json({ error: 'Renewal opens seven days before expiry' }, { status: 409 })
     } else {
       if (!access.active || !(ADDONS[purchase.code].eligiblePlans as readonly string[]).includes(base!.plan)) {
@@ -48,7 +51,7 @@ export async function POST(request: Request) {
     const { data: existing, error: pendingError } = await pendingQuery.in('state', ['pending', 'ready']).maybeSingle()
     if (pendingError) throw pendingError
     if (existing && existing.item_code !== purchase.code) return NextResponse.json({ error: 'Finish the other plan checkout first' }, { status: 409 })
-    const staleUpgrade = !!existing?.upgrade_from_plan && (existing.upgrade_from_plan !== base?.plan || existing.upgrade_paid_until !== base?.paid_until || !access.active)
+    const staleUpgrade = !!existing?.upgrade_from_plan && (existing.upgrade_from_plan !== base?.plan || existing.upgrade_paid_until !== base?.paid_until || existing.amount_paise !== body?.quote?.amount || !access.active)
     if (existing?.state === 'ready' && existing.razorpay_order_id) {
       const order = await razorpayApi<{ status: string }>(`/orders/${existing.razorpay_order_id}`)
       if (order.status === 'paid') return NextResponse.json({ error: 'Payment is processing. Refresh billing shortly.' }, { status: 409 })

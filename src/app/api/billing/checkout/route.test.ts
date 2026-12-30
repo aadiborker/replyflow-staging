@@ -9,8 +9,8 @@ vi.mock('@/lib/billing/razorpay', () => ({ testKeys: mocks.testKeys, price: mock
 vi.mock('@/lib/rate-limit', () => ({ checkRateLimit: () => ({ success: true }), rateLimitResponse: vi.fn(), RATE_LIMITS: { adminAction: {} } }))
 import { POST } from './route'
 
-const request = (code: string) => new Request('https://staging.test/api/billing/checkout', {
-  method: 'POST', body: JSON.stringify({ type: 'plan', code }),
+const request = (code: string, quote?: object) => new Request('https://staging.test/api/billing/checkout', {
+  method: 'POST', body: JSON.stringify({ type: 'plan', code, quote }),
 })
 
 describe('monthly Checkout creation', () => {
@@ -61,10 +61,12 @@ describe('monthly Checkout creation', () => {
     mocks.price.mockReturnValue(350000)
     mocks.upgradePrice.mockReturnValue(123456)
     mocks.razorpayApi.mockResolvedValue({ id: 'order_upgrade' })
-    const response = await POST(request('pro'))
+    const quote = { amount: 123456, fromPlan: 'basic', paidUntil: base.paid_until }
+    const response = await POST(request('pro', quote))
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ keyId: 'rzp_test_abc', orderId: 'order_upgrade', amount: 123456 })
     expect(mocks.upgradePrice).toHaveBeenCalledWith('basic', 'pro', base.paid_until)
     expect(insert).toHaveBeenCalledWith(expect.objectContaining({ amount_paise: 123456, upgrade_from_plan: 'basic', upgrade_paid_until: base.paid_until }))
+    expect((await POST(request('pro', { ...quote, amount: 1 }))).status).toBe(409)
   })
 })
