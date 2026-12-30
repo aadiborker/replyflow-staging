@@ -14,6 +14,7 @@ declare global {
 type BillingData = {
   subscription: (SubscriptionState & { billing_interval: string; cancel_at_period_end: boolean; razorpay_subscription_id: string | null }) | null
   addons: (AddonState & { cancel_at_period_end: boolean })[]
+  pendingCheckout: boolean
   checkoutConfigured: boolean
 }
 
@@ -27,6 +28,7 @@ export default function BillingPage() {
   const [error, setError] = useState('')
   const [preview, setPreview] = useState<Plan | 'expired' | null>(null)
   const [checkingOut, setCheckingOut] = useState<string | null>(null)
+  const [checkingPayment, setCheckingPayment] = useState(false)
   const [notice, setNotice] = useState('')
 
   async function load() {
@@ -100,6 +102,20 @@ export default function BillingPage() {
     } catch (e) { setError(e instanceof Error ? e.message : 'Could not start Checkout'); setCheckingOut(null) }
   }
 
+  async function checkPayment() {
+    setCheckingPayment(true)
+    setError('')
+    setNotice('')
+    try {
+      const response = await fetch('/api/billing/checkout/reconcile', { method: 'POST' })
+      const body = await response.json()
+      if (!response.ok) throw new Error(body.error || 'Could not check payment')
+      await load()
+      setNotice(body.applied ? 'Captured payment confirmed. Your plan has been updated.' : 'No captured payment found yet. Check Razorpay payment and webhook status.')
+    } catch (e) { setError(e instanceof Error ? e.message : 'Could not check payment') }
+    finally { setCheckingPayment(false) }
+  }
+
   const features = [
     { name: 'Shared inbox, contacts, templates and broadcasts', available: entitlements.active, plan: 'Basic' },
     { name: 'Scheduled broadcasts and automations', available: entitlements.active && plan !== 'basic', plan: 'Pro' },
@@ -119,6 +135,7 @@ export default function BillingPage() {
     </div>
     {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     {notice && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{notice}</p>}
+    {!preview && data?.pendingCheckout && <div className="rounded-xl border p-4 text-sm"><p>Checkout is awaiting a captured payment. If Razorpay now shows Captured, check its status here.</p><button type="button" disabled={checkingPayment || !canEditSettings} onClick={() => void checkPayment()} className="mt-3 rounded-lg border px-3 py-2 disabled:opacity-50">{checkingPayment ? 'Checking…' : 'Check payment status'}</button></div>}
     <div className="grid gap-4 md:grid-cols-3">
       <div className="rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">Current plan</p><p className="mt-2 text-2xl font-semibold">{!data && !preview ? 'Loading…' : plan ? planNames[plan] : 'No paid plan'}</p><p className="mt-2 text-sm">{entitlements.active ? `Paid through ${new Date(subscription!.paid_until!).toLocaleDateString('en-IN')}` : 'Paid features are locked'}</p></div>
       <div className="rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">Team seats</p><p className="mt-2 text-2xl font-semibold">{entitlements.seats}</p><p className="mt-2 text-sm">{entitlements.tags} tags · {entitlements.numbers} WhatsApp number</p></div>

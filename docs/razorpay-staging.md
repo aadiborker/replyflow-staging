@@ -36,7 +36,9 @@ missed, paid access ends at the paid-through date.
    appears in ReplyFlow. The Checkout response is signature checked; the
    backend also confirms the captured amount, currency and order before
    granting access. A signed `payment.captured` webhook can recover a payment
-   if the browser closes after Checkout.
+   if the browser closes after Checkout. If a test payment is manually captured
+   but the webhook is missed, use **Check payment status** on Billing. ReplyFlow
+   fetches captured payments for its own order and applies the payment once.
 3. Buy an eligible add-on. Confirm its separate paid-through date.
 4. Set a paid-through date to within seven days in staging and reload the app.
    The in-app popup should appear. Dismiss it and reload: it should stay hidden
