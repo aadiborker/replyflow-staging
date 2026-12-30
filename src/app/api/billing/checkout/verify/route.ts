@@ -27,13 +27,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Payment does not match Checkout order' }, { status: 400 })
     }
     if (payment.status !== 'captured') {
-      return NextResponse.json({ verified: true, message: 'Payment is awaiting capture. Refresh billing shortly.' })
+      return NextResponse.json({ verified: true, captured: false, message: 'Payment is awaiting capture. Use Check payment status shortly.' })
     }
     const applied = await db.rpc('apply_razorpay_order_payment', {
       p_order_id: orderId, p_payment_id: paymentId, p_event_id: `checkout:${paymentId}`,
     })
     if (applied.error) throw applied.error
-    return NextResponse.json({ verified: true, message: 'Monthly payment confirmed. Your billing period has been updated.' })
+    return NextResponse.json({ verified: true, captured: true, message: 'Payment confirmed. Your plan or add-on has been updated.' })
   } catch (error) {
     return toErrorResponse(error)
   }

@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
-  requireRole: vi.fn(), billingAdmin: vi.fn(), testKeys: vi.fn(), price: vi.fn(), razorpayApi: vi.fn(),
+  requireRole: vi.fn(), billingAdmin: vi.fn(), testKeys: vi.fn(), price: vi.fn(), upgradePrice: vi.fn(), razorpayApi: vi.fn(),
 }))
 vi.mock('@/lib/auth/account', () => ({ requireRole: mocks.requireRole, toErrorResponse: () => new Response('error', { status: 500 }) }))
 vi.mock('@/lib/billing/server', () => ({ billingAdmin: mocks.billingAdmin }))
-vi.mock('@/lib/billing/razorpay', () => ({ testKeys: mocks.testKeys, price: mocks.price, razorpayApi: mocks.razorpayApi }))
+vi.mock('@/lib/billing/razorpay', () => ({ testKeys: mocks.testKeys, price: mocks.price, upgradePrice: mocks.upgradePrice, razorpayApi: mocks.razorpayApi }))
 vi.mock('@/lib/rate-limit', () => ({ checkRateLimit: () => ({ success: true }), rateLimitResponse: vi.fn(), RATE_LIMITS: { adminAction: {} } }))
 import { POST } from './route'
 
@@ -45,5 +45,26 @@ describe('monthly Checkout creation', () => {
     expect(mocks.razorpayApi).toHaveBeenCalledWith('/orders', 'POST', expect.objectContaining({ amount: 150000, currency: 'INR' }))
     expect(update).toHaveBeenCalledWith({ state: 'ready', razorpay_order_id: 'order_abc' })
     expect(from).not.toHaveBeenCalledWith('billing_events')
+  })
+
+  it('quotes a higher plan against the existing paid-through date', async () => {
+    const base = { plan: 'basic', status: 'active', paid_until: '2027-01-30T00:00:00Z' }
+    const insert = vi.fn().mockReturnValue({ select: () => ({ single: async () => ({ data: { id: 'intent-2' }, error: null }) }) })
+    const update = vi.fn().mockReturnValue({ eq: async () => ({ error: null }) })
+    const from = vi.fn((name: string) => {
+      if (name === 'account_subscriptions') return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: base, error: null }) }) }) }
+      if (name === 'account_addons') return { select: () => ({ eq: async () => ({ data: [], error: null }) }) }
+      const query = { eq: () => query, in: () => query, maybeSingle: async () => ({ data: null, error: null }) }
+      return { select: () => query, insert, update }
+    })
+    mocks.billingAdmin.mockReturnValue({ from })
+    mocks.price.mockReturnValue(350000)
+    mocks.upgradePrice.mockReturnValue(123456)
+    mocks.razorpayApi.mockResolvedValue({ id: 'order_upgrade' })
+    const response = await POST(request('pro'))
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ keyId: 'rzp_test_abc', orderId: 'order_upgrade', amount: 123456 })
+    expect(mocks.upgradePrice).toHaveBeenCalledWith('basic', 'pro', base.paid_until)
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({ amount_paise: 123456, upgrade_from_plan: 'basic', upgrade_paid_until: base.paid_until }))
   })
 })

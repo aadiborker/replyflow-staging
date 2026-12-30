@@ -21,6 +21,17 @@ export function price(purchase: Purchase) {
   return purchase.type === 'plan' ? PLANS[purchase.code].monthlyPaise : ADDONS[purchase.code].monthlyPaise
 }
 
+export function upgradePrice(from: Plan, to: Plan, paidUntil: string, now = new Date()) {
+  const difference = PLANS[to].monthlyPaise - PLANS[from].monthlyPaise
+  const remaining = new Date(paidUntil).getTime() - now.getTime()
+  if (difference <= 0 || remaining <= 0) throw new Error('Upgrade period is no longer available')
+  const end = new Date(paidUntil)
+  const previousMonth = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), 0))
+  const start = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - 1, Math.min(end.getUTCDate(), previousMonth.getUTCDate()), end.getUTCHours(), end.getUTCMinutes(), end.getUTCSeconds(), end.getUTCMilliseconds()))
+  const period = end.getTime() - start.getTime()
+  return Math.max(100, Math.ceil(difference * remaining / period))
+}
+
 export async function razorpayApi<T>(path: string, method: 'GET' | 'POST' = 'GET', body?: object): Promise<T> {
   const { id, secret } = testKeys()
   const response = await fetch(`https://api.razorpay.com/v1${path}`, {

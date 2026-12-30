@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { price, testCheckoutConfigured, testKeys, validSignature } from './razorpay'
+import { price, testCheckoutConfigured, testKeys, upgradePrice, validSignature } from './razorpay'
 
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals() })
 
@@ -22,5 +22,12 @@ describe('Razorpay Test Mode boundaries', () => {
     expect(testCheckoutConfigured()).toBe(true)
     expect(price({ type: 'plan', code: 'basic' })).toBe(150000)
     expect(price({ type: 'addon', code: 'extra_agent' })).toBe(75000)
+  })
+
+  it('prorates only the price difference and rejects an expired quote', () => {
+    expect(upgradePrice('basic', 'pro', '2027-01-30T00:00:00Z', new Date('2026-12-30T00:00:00Z'))).toBe(200000)
+    expect(upgradePrice('basic', 'pro', '2027-01-30T00:00:00Z', new Date('2027-01-14T12:00:00Z'))).toBe(100000)
+    expect(() => upgradePrice('pro', 'basic', '2027-01-30T00:00:00Z', new Date('2026-12-30T00:00:00Z'))).toThrow()
+    expect(() => upgradePrice('basic', 'pro', '2027-01-30T00:00:00Z', new Date('2027-01-30T00:00:00Z'))).toThrow()
   })
 })
