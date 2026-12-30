@@ -1,8 +1,8 @@
 -- Adapt the staging subscription-intent schema to one payment per month.
 alter table public.billing_checkout_intents alter column razorpay_plan_id drop not null;
-alter table public.billing_checkout_intents add column razorpay_order_id text unique;
-alter table public.billing_checkout_intents add column razorpay_payment_id text unique;
-alter table public.billing_checkout_intents add column amount_paise integer check (amount_paise > 0);
+alter table public.billing_checkout_intents add column if not exists razorpay_order_id text unique;
+alter table public.billing_checkout_intents add column if not exists razorpay_payment_id text unique;
+alter table public.billing_checkout_intents add column if not exists amount_paise integer check (amount_paise > 0);
 
 create or replace function public.apply_razorpay_order_payment(
   p_order_id text, p_payment_id text, p_event_id text
