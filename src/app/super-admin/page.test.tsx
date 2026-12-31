@@ -33,14 +33,18 @@ describe('super admin access', () => {
       limit() { return this }
       async maybeSingle() { return { data: { user_id: 'staff-user' }, error: null } }
       then(resolve: (result: object) => void) {
-        const data = this.table === 'accounts' ? [{ id: 'account-1', name: 'Demo Workspace', created_at: '2027-01-01T00:00:00Z' }]
+        const data = this.table === 'accounts' ? [{ id: 'account-1', name: 'Acme Foods', owner_user_id: 'owner-1', created_at: '2027-01-01T00:00:00Z' }]
+          : this.table === 'profiles' ? [{ account_id: 'account-1', user_id: 'owner-1', full_name: 'Maya Shah', email: 'maya@example.com' }]
+          : this.table === 'whatsapp_config' ? [{ account_id: 'account-1', status: 'connected', phone_number_id: 'phone-1' }]
           : this.table === 'account_subscriptions' ? [{ account_id: 'account-1', plan: 'basic', status: 'active', paid_until: '2027-02-01T00:00:00Z' }] : []
         return Promise.resolve(this.countOnly ? { count: 1, data: null, error: null } : { data, error: null }).then(resolve)
       }
     }
     mocks.billingAdmin.mockReturnValue({ from: (table: string) => new Query(table) })
     const html = renderToStaticMarkup(await SuperAdminPage())
-    expect(html).toContain('Demo Workspace')
+    expect(html).toContain('Acme Foods')
+    expect(html).toContain('Maya Shah')
+    expect(html).toContain('maya@example.com')
     expect(html).toContain('Paid access now')
     expect(html).toContain('Recent Checkouts')
   })

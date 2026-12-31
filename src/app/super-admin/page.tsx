@@ -20,7 +20,7 @@ export default async function SuperAdminPage() {
   if (adminError || !admin) notFound()
 
   const [accountsResult, accountCountResult, profilesResult, paidResult, checkoutResult, auditResult] = await Promise.all([
-    db.from('accounts').select('id,name,created_at').order('created_at', { ascending: false }).limit(50),
+    db.from('accounts').select('id,name,owner_user_id,created_at').order('created_at', { ascending: false }).limit(50),
     db.from('accounts').select('id', { count: 'exact', head: true }),
     db.from('profiles').select('id', { count: 'exact', head: true }),
     db.from('account_subscriptions').select('account_id', { count: 'exact', head: true }).in('status', ['active', 'past_due', 'cancelled']).gt('paid_until', new Date().toISOString()),
@@ -29,23 +29,40 @@ export default async function SuperAdminPage() {
   ])
   const accounts = accountsResult.data ?? []
   const accountIds = accounts.map(account => account.id)
-  const [subscriptionsResult, addonsResult] = accountIds.length ? await Promise.all([
+  const [subscriptionsResult, addonsResult, membersResult, whatsappResult] = accountIds.length ? await Promise.all([
     db.from('account_subscriptions').select('account_id,plan,status,paid_until').in('account_id', accountIds),
     db.from('account_addons').select('account_id,addon,quantity,paid_until').in('account_id', accountIds),
-  ]) : [{ data: [], error: null }, { data: [], error: null }]
-  const errors = [accountsResult, accountCountResult, profilesResult, paidResult, checkoutResult, auditResult, subscriptionsResult, addonsResult]
+    db.from('profiles').select('account_id,user_id,full_name,email').in('account_id', accountIds),
+    db.from('whatsapp_config').select('account_id,status,phone_number_id').in('account_id', accountIds),
+  ]) : Array.from({ length: 4 }, () => ({ data: [], error: null }))
+  const checkouts = checkoutResult.data ?? []
+  const activityAccountIds = [...new Set([...checkouts.map(row => row.account_id), ...(auditResult.data ?? []).map(row => row.account_id)].filter((id): id is string => !!id))]
+  const extraIds = activityAccountIds.filter(id => !accountIds.includes(id))
+  const extraAccountsResult = extraIds.length ? await db.from('accounts').select('id,name').in('id', extraIds) : { data: [], error: null }
+  const errors = [accountsResult, accountCountResult, profilesResult, paidResult, checkoutResult, auditResult, subscriptionsResult, addonsResult, membersResult, whatsappResult, extraAccountsResult]
   if (errors.some(result => result.error)) {
     return <main className="mx-auto max-w-5xl p-8"><h1 className="text-2xl font-semibold">Super Admin</h1><p role="alert" className="mt-4 text-red-700">Could not load platform data. Refresh to retry.</p></main>
   }
 
   const subscriptions = new Map((subscriptionsResult.data ?? []).map(row => [row.account_id, row]))
   const addons = addonsResult.data ?? []
-  const checkouts = checkoutResult.data ?? []
-  const accountNames = new Map(accounts.map(account => [account.id, account.name]))
+  const members = membersResult.data ?? []
+  const whatsapp = whatsappResult.data ?? []
+  const accountNames = new Map([...accounts, ...(extraAccountsResult.data ?? [])].map(account => [account.id, account.name]))
   const rows: WorkspaceRow[] = accounts.map(account => {
     const subscription = subscriptions.get(account.id) ?? null
+    const accountMembers = members.filter(member => member.account_id === account.id)
+    const owner = accountMembers.find(member => member.user_id === account.owner_user_id)
+    const number = whatsapp.find(config => config.account_id === account.id)
     return {
-      ...account,
+      id: account.id,
+      name: account.name,
+      created_at: account.created_at,
+      owner_name: owner?.full_name ?? null,
+      owner_email: owner?.email ?? null,
+      member_count: accountMembers.length,
+      whatsapp_status: number?.status ?? null,
+      whatsapp_phone_id: number?.phone_number_id ?? null,
       plan: subscription?.plan ?? null,
       status: workspaceStatus(subscription),
       paid_until: subscription?.paid_until ?? null,
