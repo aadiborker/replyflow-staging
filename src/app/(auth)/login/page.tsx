@@ -9,14 +9,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
-import { ArrowUpRight, MessageSquare, UsersRound } from "lucide-react";
+import { ArrowUpRight, UsersRound } from "lucide-react";
 import { AuthLegalLinks } from "@/components/auth/auth-legal-links";
 import { LogoMark } from "@/components/brand/logo";
 
 // `useSearchParams` opts the component out of static prerendering
 // unless it sits under a Suspense boundary. We split the form into
 // a child component so the outer page can prerender the chrome
-// (background, card frame) while the form hydrates with the query
+// while the form hydrates with the query
 // string on the client.
 export default function LoginPage() {
   return (
@@ -71,21 +71,13 @@ function LoginPageInner() {
   };
 
   return <main className="min-h-screen bg-[#f7faf8] text-[#102b40] lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(420px,.95fr)]">
-    <aside className="relative hidden min-h-screen flex-col justify-between overflow-hidden bg-[#0d3a2d] p-10 text-white lg:flex xl:p-16" aria-label="ReplyFlow preview">
+    <aside className="relative hidden min-h-screen flex-col justify-between overflow-hidden bg-[#0d3a2d] p-10 text-white lg:flex xl:p-16" aria-label="About ReplyFlow">
       <div className="absolute -right-32 -top-40 h-[500px] w-[500px] rounded-full border border-white/10 bg-[#14563f]" aria-hidden="true" />
       <Link href="/" className="relative flex w-fit items-center gap-3 text-xl font-bold"><LogoMark size={40} className="rounded-xl" />ReplyFlow</Link>
       <div className="relative mx-auto w-full max-w-xl py-10">
         <p className="text-sm font-semibold uppercase tracking-[0.2em] text-emerald-200">One place for every conversation</p>
         <h2 className="mt-5 max-w-lg text-4xl font-semibold leading-tight tracking-tight xl:text-5xl">Pick up where your team left off.</h2>
         <p className="mt-4 max-w-md text-base leading-7 text-emerald-50/80">{t('tagline')}</p>
-        <div className="mt-10 overflow-hidden rounded-2xl border border-white/20 bg-white text-[#123047] shadow-2xl shadow-black/20">
-          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4"><div className="flex items-center gap-2 font-semibold"><MessageSquare size={19} className="text-emerald-600" /> Inbox</div><span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">Sample preview</span></div>
-          <div className="grid min-h-56 grid-cols-[.9fr_1.1fr] text-sm">
-            <div className="border-r border-slate-100"><div className="border-b border-slate-100 bg-emerald-50/70 px-4 py-4"><strong className="block">Priya Mehta</strong><span className="text-xs text-slate-500">Can you share the order update?</span></div><div className="border-b border-slate-100 px-4 py-4"><strong className="block">Aarav Patel</strong><span className="text-xs text-slate-500">Thanks, that works!</span></div><div className="px-4 py-4"><strong className="block">Neha Rao</strong><span className="text-xs text-slate-500">I have a question about delivery.</span></div></div>
-            <div className="flex flex-col justify-between bg-[#fbfdfc] p-4"><div><div className="font-semibold">Priya Mehta <span className="ml-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] text-emerald-800">Assigned to Maya</span></div><div className="mt-5 max-w-52 rounded-xl rounded-tl-sm bg-white p-3 text-xs shadow-sm">Hi! Can you share the order update?</div><div className="ml-auto mt-3 max-w-52 rounded-xl rounded-tr-sm bg-[#ddf6e7] p-3 text-xs">Of course. Your order is on its way and arrives tomorrow.</div></div><div className="mt-5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-400">Write a reply...</div></div>
-          </div>
-        </div>
-        <p className="mt-3 text-xs text-emerald-100/70">Illustrative preview with sample conversations.</p>
       </div>
       <p className="relative text-sm text-emerald-100/70">ReplyFlow · Conversations, together.</p>
     </aside>
