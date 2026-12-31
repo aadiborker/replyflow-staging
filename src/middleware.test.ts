@@ -59,6 +59,14 @@ const ROTATED = {
 };
 
 describe("middleware — refreshed auth cookies survive redirects", () => {
+  it("lets signed-out staff open the Super Admin login and redirects the dashboard there", async () => {
+    const login = await middleware(new NextRequest("https://app.test/super-admin/login"));
+    expect(login.headers.get("location")).toBeNull();
+
+    const dashboard = await middleware(new NextRequest("https://app.test/super-admin"));
+    expect(dashboard.headers.get("location")).toBe("https://app.test/super-admin/login");
+  });
+
   it("carries the rotated token when redirecting a signed-in user off /login", async () => {
     mockUser = { id: "user-1" };
     refreshedCookies = [ROTATED];

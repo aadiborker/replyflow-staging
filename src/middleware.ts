@@ -33,6 +33,7 @@ const PROTECTED_PATHS = [
 ]
 
 function isProtectedPath(pathname: string): boolean {
+  if (pathname === '/super-admin/login') return false
   return PROTECTED_PATHS.some((path) => pathname.startsWith(path))
 }
 
@@ -136,7 +137,7 @@ export async function middleware(request: NextRequest) {
   // Protected pages - redirect to login if not authenticated
   if (!user && isProtectedPath(request.nextUrl.pathname)) {
     const url = request.nextUrl.clone()
-    url.pathname = '/login'
+    url.pathname = request.nextUrl.pathname.startsWith('/super-admin') ? '/super-admin/login' : '/login'
     return withRefreshedCookies(NextResponse.redirect(url))
   }
 
