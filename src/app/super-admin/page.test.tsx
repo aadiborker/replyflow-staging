@@ -9,6 +9,13 @@ vi.mock('next/navigation', () => ({ notFound: mocks.notFound, redirect: mocks.re
 import SuperAdminPage from './page'
 
 describe('super admin access', () => {
+  it('sends signed-out visitors to the staff login', async () => {
+    mocks.createClient.mockResolvedValue({ auth: { getUser: vi.fn().mockResolvedValue({ data: { user: null } }) } })
+    mocks.redirect.mockImplementationOnce(() => { throw new Error('redirected') })
+    await expect(SuperAdminPage()).rejects.toThrow('redirected')
+    expect(mocks.redirect).toHaveBeenCalledWith('/super-admin/login')
+  })
+
   it('refuses a signed-in customer account owner without platform admin membership', async () => {
     mocks.createClient.mockResolvedValue({ auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: 'customer-owner' } } }) } })
     const maybeSingle = vi.fn().mockResolvedValue({ data: null, error: null })

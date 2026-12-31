@@ -14,7 +14,7 @@ const money = (paise: number | null) => paise == null ? '—' : `₹${(paise / 1
 export default async function SuperAdminPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/login')
+  if (!user) redirect('/super-admin/login')
   const db = billingAdmin()
   const { data: admin, error: adminError } = await db.from('platform_admins').select('user_id').eq('user_id', user.id).maybeSingle()
   if (adminError || !admin) notFound()
